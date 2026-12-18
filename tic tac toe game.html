@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XOX Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, #18123d 0%, #0a071e 100%);
+            color: #e0e0f0;
+        }
+
+        /* Top O vs X Header */
+        .scoreboard {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 25px;
+        }
+        .player-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 20px;
+            border-radius: 12px;
+            opacity: 0.4;
+            transition: all 0.3s ease;
+        }
+        .player-box.active {
+            opacity: 1;
+            transform: scale(1.08);
+        }
+        .player-o .symbol {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: #29b6f6;
+            text-shadow: 0 0 8px rgba(41, 182, 246, 0.5);
+        }
+        .player-o.active {
+            border-bottom: 3px solid #29b6f6;
+            box-shadow: 0 8px 15px -10px rgba(41, 182, 246, 0.6);
+        }
+        .player-x .symbol {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: #ec407a;
+            text-shadow: 0 0 8px rgba(236, 64, 122, 0.5);
+        }
+        .player-x.active {
+            border-bottom: 3px solid #ec407a;
+            box-shadow: 0 8px 15px -10px rgba(236, 64, 122, 0.6);
+        }
+        .vs-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ba68c8;
+            text-shadow: 0 0 6px rgba(186, 104, 200, 0.4);
+        }
+
+        #status {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #cfcfe8;
+            letter-spacing: 1px;
+        }
+
+        /* Neon Grid Board */
+        .board-wrapper {
+            position: relative;
+            padding: 12px;
+            border-radius: 20px;
+            background: rgba(22, 16, 60, 0.6);
+            border: 2px solid #5e35b1;
+            box-shadow: 0 0 15px rgba(94, 53, 177, 0.4);
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 95px);
+            grid-template-rows: repeat(3, 95px);
+            gap: 10px;
+        }
+        .cell {
+            background: rgba(14, 10, 40, 0.85);
+            border: 1.5px solid #4527a0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+        .cell:hover {
+            background: rgba(69, 39, 160, 0.25);
+            box-shadow: 0 0 8px rgba(126, 87, 194, 0.4);
+        }
+        /* Reduced brightness for O and X */
+        .cell.o {
+            color: #29b6f6;
+            text-shadow: 0 0 8px rgba(41, 182, 246, 0.55), 0 0 16px rgba(2, 136, 209, 0.3);
+        }
+        .cell.x {
+            color: #ec407a;
+            text-shadow: 0 0 8px rgba(236, 64, 122, 0.55), 0 0 16px rgba(194, 24, 91, 0.3);
+        }
+
+        /* Softer Winning Strike Line */
+        .win-line {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.6), 0 0 15px rgba(41, 182, 246, 0.5);
+            border-radius: 5px;
+            display: none;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Restart Button */
+        button {
+            margin-top: 30px;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #e0f7fa;
+            background: transparent;
+            border: 2px solid #29b6f6;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(41, 182, 246, 0.25);
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #29b6f6;
+            color: #0a071e;
+            box-shadow: 0 0 18px rgba(41, 182, 246, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top O vs X Indicator -->
+    <div class="scoreboard">
+        <div class="player-box player-o active" id="p1-box">
+            <span class="symbol">O</span>
+            <small>Player 1</small>
+        </div>
+        <div class="vs-text">VS</div>
+        <div class="player-box player-x" id="p2-box">
+            <span class="symbol">X</span>
+            <small>Player 2</small>
+        </div>
+    </div>
+
+    <div id="status">Player 1 (O)'s Turn</div>
+
+    <div class="board-wrapper">
+        <div class="win-line" id="winLine"></div>
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+    </div>
+
+    <button onclick="restartGame()">Play Again</button>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        const p1Box = document.getElementById('p1-box');
+        const p2Box = document.getElementById('p2-box');
+        const winLine = document.getElementById('winLine');
+
+        let currentPlayer = 'O';
+        let boardState = new Array("", "", "", "", "", "", "", "", "");
+        let isGameActive = true;
+
+        const winPatterns = new Array(
+            { combo: new Array(0, 1, 2), top: '58px',  left: '20px', width: '285px', angle: '0deg' },
+            { combo: new Array(3, 4, 5), top: '163px', left: '20px', width: '285px', angle: '0deg' },
+            { combo: new Array(6, 7, 8), top: '268px', left: '20px', width: '285px', angle: '0deg' },
+            { combo: new Array(0, 3, 6), top: '163px', left: '-85px', width: '285px', angle: '90deg' },
+            { combo: new Array(1, 4, 7), top: '163px', left: '20px',  width: '285px', angle: '90deg' },
+            { combo: new Array(2, 5, 8), top: '163px', left: '125px', width: '285px', angle: '90deg' },
+            { combo: new Array(0, 4, 8), top: '163px', left: '-15px', width: '355px', angle: '45deg' },
+            { combo: new Array(2, 4, 6), top: '163px', left: '-15px', width: '355px', angle: '-45deg' }
+        );
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+
+        function handleCellClick(e) {
+            const cell = e.target;
+            const index = parseInt(cell.getAttribute('data-index'));
+
+            if (boardState[index] !== "" || !isGameActive) {
+                return;
+            }
+
+            boardState[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase());
+
+            checkWinner();
+        }
+
+        function checkWinner() {
+            let winningData = null;
+
+            for (let i = 0; i < winPatterns.length; i++) {
+                const combo = winPatterns[i].combo;
+                const a = combo[0], b = combo[1], c = combo[2];
+
+                if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    winningData = winPatterns[i];
+                    break;
+                }
+            }
+
+            if (winningData) {
+                const winner = currentPlayer === 'O' ? 'Player 1 (O)' : 'Player 2 (X)';
+                statusText.textContent = `${winner} Wins!`;
+                isGameActive = false;
+                drawWinLine(winningData);
+                return;
+            }
+
+            if (!boardState.includes("")) {
+                statusText.textContent = "It's a Draw!";
+                isGameActive = false;
+                p1Box.classList.remove('active');
+                p2Box.classList.remove('active');
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'O' ? 'X' : 'O';
+            updateTurnUI();
+        }
+
+        function updateTurnUI() {
+            if (currentPlayer === 'O') {
+                p1Box.classList.add('active');
+                p2Box.classList.remove('active');
+                statusText.textContent = "Player 1 (O)'s Turn";
+            } else {
+                p2Box.classList.add('active');
+                p1Box.classList.remove('active');
+                statusText.textContent = "Player 2 (X)'s Turn";
+            }
+        }
+
+        function drawWinLine(data) {
+            winLine.style.display = 'block';
+            winLine.style.height = '5px';
+            winLine.style.top = data.top;
+            winLine.style.left = data.left;
+            winLine.style.width = data.width;
+            winLine.style.transform = `rotate(${data.angle})`;
+        }
+
+        function restartGame() {
+            currentPlayer = 'O';
+            boardState = new Array("", "", "", "", "", "", "", "", "");
+            isGameActive = true;
+            winLine.style.display = 'none';
+            updateTurnUI();
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.classList.remove('x', 'o');
+            });
+        }
+    </script>
+</body>
+</html>
